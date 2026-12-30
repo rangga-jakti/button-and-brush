@@ -1,5 +1,6 @@
-// Procedural rink sound: stone rumble, granite clicks, brush swish and a
-// soft crowd swell on a scoring end. No audio files, all WebAudio synth.
+// WebAudio synth: no audio files. A filtered noise loop is the stone on
+// pebble and the brushes; granite clicks, the release whoosh, the score
+// swell and a small club crowd are all oscillators and shaped noise.
 
 let ctx = null;
 let master = null;
@@ -13,45 +14,40 @@ export function initAudio() {
   if (!AC) return;
   ctx = new AC();
   master = ctx.createGain();
-  master.gain.value = muted ? 0 : 0.5;
+  master.gain.value = muted ? 0 : 0.9;
   master.connect(ctx.destination);
-  rumbleGain = loopNoise(180, 0.0);
-  brushGain = loopNoise(2600, 0.0);
-}
-
-function loopNoise(freq, gain) {
+  // Looping noise buffer shared by the slide rumble and the brush swish.
   const len = ctx.sampleRate * 2;
   const buffer = ctx.createBuffer(1, len, ctx.sampleRate);
   const data = buffer.getChannelData(0);
-  let last = 0;
-  for (let i = 0; i < len; i++) {
-    const white = Math.random() * 2 - 1;
-    last = (last + 0.04 * white) / 1.04;
-    data[i] = freq < 500 ? last * 3.2 : white * 0.4;
-  }
-  const src = ctx.createBufferSource();
-  src.buffer = buffer;
-  src.loop = true;
-  const filter = ctx.createBiquadFilter();
-  filter.type = freq < 500 ? "lowpass" : "bandpass";
-  filter.frequency.value = freq;
-  const g = ctx.createGain();
-  g.gain.value = gain;
-  src.connect(filter).connect(g).connect(master);
-  src.start();
-  return g;
+  for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+  const makeLoop = (freq, q) => {
+    const src = ctx.createBufferSource();
+    src.buffer = buffer;
+    src.loop = true;
+    const filter = ctx.createBiquadFilter();
+    filter.type = "bandpass";
+    filter.frequency.value = freq;
+    filter.Q.value = q;
+    const gain = ctx.createGain();
+    gain.gain.value = 0;
+    src.connect(filter).connect(gain).connect(master);
+    src.start();
+    return gain;
+  };
+  rumbleGain = makeLoop(180, 0.7);   // granite on pebbled ice
+  brushGain = makeLoop(2600, 0.6);   // brooms warming the pebble
 }
 
 export function setMuted(value) {
   muted = value;
-  if (master) master.gain.value = muted ? 0 : 0.5;
+  if (master) master.gain.value = muted ? 0 : 0.9;
   return muted;
 }
 
 export function isMuted() { return muted; }
 
-// Called every frame while a stone slides: speed drives the rumble,
-// sweeping drives the brush swish.
+// Stone speed drives the rumble, sweeping drives the brush swish.
 export function slideSound(speed, sweep) {
   if (!ctx) return;
   const t = ctx.currentTime;
@@ -94,6 +90,21 @@ export function releaseWhoosh() {
   osc.connect(g).connect(master);
   osc.start(t);
   osc.stop(t + 0.42);
+}
+
+// A short rising tick as the charge crosses each called weight.
+export function weightTick() {
+  if (!ctx) return;
+  const t = ctx.currentTime;
+  const osc = ctx.createOscillator();
+  osc.type = "square";
+  osc.frequency.value = 880;
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(0.05, t);
+  g.gain.exponentialRampToValueAtTime(0.001, t + 0.06);
+  osc.connect(g).connect(master);
+  osc.start(t);
+  osc.stop(t + 0.07);
 }
 
 export function scoreSwell(points) {

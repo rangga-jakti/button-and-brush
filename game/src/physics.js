@@ -27,7 +27,7 @@ export function anyMoving(stones) {
 }
 
 // Advance every stone by dt seconds. sweep is 0..1 for the delivered stone.
-// Returns collision events [{a, b, power}] for sound and sparks.
+// Returns collision events [{a, b, power, x, y}] for sound and sparks.
 export function stepStones(stones, dt, deliveredId, sweep) {
   const events = [];
   for (const s of stones) {
@@ -39,7 +39,7 @@ export function stepStones(stones, dt, deliveredId, sweep) {
     const ux = s.vx / speed, uy = s.vy / speed;
     // Friction along the line of travel.
     const friction = ICE.friction + (ICE.sweptFriction - ICE.friction) * swept;
-    let next = Math.max(0, speed - friction * dt);
+    const next = Math.max(0, speed - friction * dt);
     // Curl across the line of travel, toward the turn.
     const curlScale = 1 + (ICE.sweptCurl - 1) * swept;
     const curlAccel = s.turn * (ICE.curl / (speed + 90)) * curlScale;
@@ -105,12 +105,13 @@ export function simulateShot(stones, team, angle, speed, turn, sweepPlan) {
   sim.push(stone);
   const path = [{ x: stone.x, y: stone.y }];
   const dt = 1 / 60;
+  let collisions = 0;
   for (let t = 0; t < 14; t += dt) {
     const sweep = sweepPlan ? sweepPlan(stone, t) : 0;
-    stepStones(sim, dt, stone.id, sweep);
+    collisions += stepStones(sim, dt, stone.id, sweep).length;
     if ((t * 60) % 4 < 1) path.push({ x: stone.x, y: stone.y });
     if (!anyMoving(sim)) break;
   }
   path.push({ x: stone.x, y: stone.y });
-  return { stones: sim, delivered: stone, path };
+  return { stones: sim, delivered: stone, path, collisions };
 }

@@ -1,4 +1,4 @@
-// Sheet geometry, teams and shot weights for BUTTON & BRUSH.
+// Sheet geometry, teams, rival skips, match lengths and shot weights.
 // The sheet runs left to right: hack, hog line, guard zone, house, back line.
 
 export const VIEW = { width: 1280, height: 720 };
@@ -16,8 +16,8 @@ export const SHEET = {
 };
 
 export const TEAMS = [
-  { id: 0, name: "YOU", skip: "Your skip", handle: "#d92b2b", handleDark: "#8f1414", cloth: "#b4232a" },
-  { id: 1, name: "RIVAL", skip: "Rival skip", handle: "#f2b705", handleDark: "#a97a00", cloth: "#20365e" },
+  { id: 0, name: "YOU", skip: "Your skip", handle: "#d92b2b", handleDark: "#8f1414", cloth: "#b4232a", clothDark: "#7c161c" },
+  { id: 1, name: "RIVAL", skip: "Rival skip", handle: "#f2b705", handleDark: "#a97a00", cloth: "#20365e", clothDark: "#14263f" },
 ];
 
 // Delivery speeds in px/s. Draw weight stops near the button from the hack;
@@ -40,10 +40,47 @@ export const ICE = {
   stopSpeed: 4,
 };
 
-export const DIFFICULTIES = [
-  { name: "ROOKIE", aimNoise: 0.010, weightNoise: 26, plan: 90 },
-  { name: "CLUB", aimNoise: 0.005, weightNoise: 14, plan: 220 },
-  { name: "CHAMPION", aimNoise: 0.0022, weightNoise: 7, plan: 420 },
+// Three rival skips, not one slider. Each plans on the same physics, but
+// values the house differently: Mabel buries stones behind guards, Rook
+// clears anything that counts, Vera plays the percentages with tiny noise.
+export const SKIPS = [
+  {
+    name: "MABEL", title: "The Gardener", level: "ROOKIE",
+    blurb: "Plants guards, draws behind them, hates a messy house.",
+    aimNoise: 0.010, weightNoise: 26, plan: 110,
+    guardBias: 1.5, hitBias: -0.7, drawBias: 0.7, blankBias: 0,
+  },
+  {
+    name: "ROOK", title: "The Hammer", level: "CLUB",
+    blurb: "Hits first and asks later. Open house, loud granite.",
+    aimNoise: 0.005, weightNoise: 14, plan: 240,
+    guardBias: -0.4, hitBias: 1.3, drawBias: 0, blankBias: 0.2,
+  },
+  {
+    name: "VERA", title: "The Surgeon", level: "CHAMPION",
+    blurb: "Freezes to your shot stone and blanks ends on purpose.",
+    aimNoise: 0.0022, weightNoise: 7, plan: 460,
+    guardBias: 0.5, hitBias: 0.4, drawBias: 0.5, blankBias: 1.2,
+  },
+];
+
+// Backwards compatible name for the three levels of rival.
+export const DIFFICULTIES = SKIPS;
+
+// Match lengths: a two-end sprint, a club game, or the full championship.
+export const MATCH_LENGTHS = [
+  { ends: 2, name: "QUICK 2", blurb: "Two ends, hammer decides it" },
+  { ends: 4, name: "CLUB 4", blurb: "Four ends, a proper club night" },
+  { ends: 8, name: "FULL 8", blurb: "Eight ends, championship length" },
+];
+
+// The four calls a skip can make. Picking one puts a target marker on the
+// sheet and lights the weight band that gets a stone there.
+export const CALLS = [
+  { id: "draw", name: "DRAW", key: "1", weight: "DRAW", hint: "Slide it onto the button" },
+  { id: "guard", name: "GUARD", key: "2", weight: "GUARD", hint: "Park it in front of the house" },
+  { id: "takeout", name: "TAKEOUT", key: "3", weight: "HIT", hint: "Remove their shot stone" },
+  { id: "freeze", name: "FREEZE", key: "4", weight: "DRAW", hint: "Stop touching their best stone" },
 ];
 
 export function weightNameFor(speed) {
